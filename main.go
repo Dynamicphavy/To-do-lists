@@ -1,7 +1,9 @@
 package main
 
 import (
+	"embed"
 	"encoding/json"
+	"io/fs"
 	"io/ioutil"
 	"log"
 	"net/http"
@@ -15,8 +17,15 @@ type Task struct {
 
 const filePath = "tasks.json"
 
+//go:embed static
+var frontend embed.FS
+
 func main() {
-	http.Handle("/", http.FileServer(http.Dir("./static")))
+	staticFiles, err := fs.Sub(frontend, "static")
+	if err != nil {
+		log.Fatal(err)
+	}
+	http.Handle("/", http.FileServer(http.FS(staticFiles)))
 
 	http.HandleFunc("/api/add", func(w http.ResponseWriter, r *http.Request) {
 		if r.Method != http.MethodPost {
